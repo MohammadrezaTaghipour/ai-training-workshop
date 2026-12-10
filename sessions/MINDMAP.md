@@ -4,13 +4,13 @@ Learned topics, taken from the course `.py` files (each class is two parts; topi
 
 Update this file at the end of every session: add a `## Session N` section, then add the same branches to the diagram below.
 
-Last built from code: **2026-11-08** (through Session 13).
+Last built from code: **2026-12-10** (through Session 17). Session 14 was not in the class folders.
 
 ## How the course fits together
 
 The spine is **CRISP-DM**: Business Understanding → Data Understanding → Data Preparation → Modeling → Evaluation → Deployment.
 
-So far the class has stayed on **data understanding and preparation**, first for unstructured media (image, video, text, voice), then for structured tables. Session 10 starts modeling prep. Session 11 names MongoDB / NoSQL and collection paths. Session 12 practices **web scraping** and regression prep. Session 13 **fits linear regression** on Advertising (evaluate with MAE / MSE / RMSE, save with `joblib`, interactive predict) and starts an **image classification** path: captcha digit folders → resize / normalize → `LabelBinarizer`.
+So far the class has stayed on **data understanding and preparation**, first for unstructured media (image, video, text, voice), then for structured tables. Session 10 starts modeling prep. Session 11 names MongoDB / NoSQL and collection paths. Session 12 practices **web scraping** and regression prep. Session 13 **fits linear regression** on Advertising (evaluate with MAE / MSE / RMSE, save with `joblib`, interactive predict) and starts an **image classification** path: captcha digit folders → resize / normalize → `LabelBinarizer`. Session 15 trains a small **CNN** on those digits and splits a test captcha into contours. Session 16 continues CNNs on **CIFAR-10** and introduces **Airflow** DAGs (Divar cities, merge currency files). Session 17 is **NLP spam detection**: bag-of-words, TF-IDF, Multinomial Naive Bayes, saved with `joblib` and pickle.
 
 ```mermaid
 mindmap
@@ -65,6 +65,18 @@ mindmap
       Captcha digit folders
       Resize normalize
       LabelBinarizer
+    CNN
+      Captcha digit Sequential
+      CIFAR-10 Conv Dropout BatchNorm
+      Contour split on a test captcha
+    Orchestration
+      Airflow DAG
+      Divar cities API
+      Merge currency text to CSV
+    NLP spam
+      CountVectorizer TF-IDF
+      Multinomial Naive Bayes
+      joblib and pickle
 ```
 
 ## Session 1 — Python stack
@@ -372,15 +384,75 @@ Dataset: `datasets/Advertising.csv`. Captcha set: `kaptcha/1` … `kaptcha/9` (~
 
 Source: `sessions/session13/` (Videos `Session13/Session13/Project`)
 
+## Session 15 — CNN on captcha digits
+
+The Project folder repeats Session 12–13 scripts (scraping, regression, `kaptcha_sample.py`). Those stay in `sessions/session12/` and `sessions/session13/`. New work is the digit CNN and a contour pass on one test captcha. Digit PNGs are not copied again; `Session_15.py` reads `sessions/session13/kaptcha/`.
+
+Needs Keras / TensorFlow (class notes: Python 3.12, TensorFlow 2.21). The workshop env is Python 3.14 and does not install TensorFlow.
+
+### `sessions/session15/Session_15.py`
+
+- **CRISP** — Business Understanding through Modeling. `X` is images; `y` is the parent folder name.
+- **Data preparation** — `glob` each digit image, resize 32×32, `cv2.normalize` to 0–1, `LabelBinarizer`. `train_test_split` is written and commented out, so the fit uses the full set.
+- **CNN** — `Sequential`: Conv2D 32 → MaxPool → Conv2D 64 → MaxPool → Flatten → Dense 32 → Dense 9 softmax. `categorical_crossentropy`, Adam, accuracy. `fit` for 20 epochs, batch 32. Validation data is commented out.
+- **Result plot** — `show_result` plots train/val accuracy and loss (call is commented).
+- **Save** — `cnn_model.save` writes `Final_Model_v2.keras` next to the script (class file is already in the folder).
+
+### `sessions/session15/Session15_2.py`
+
+- Load of `Final_Model_v2.keras` is commented.
+- Read `testCaptcha.png`, grayscale, `threshold` at 128 (`THRESH_BINARY_INV`), `findContours` (`RETR_EXTERNAL`), print how many contours.
+
+Source: `sessions/session15/` (Videos `Session15/Session15/Part1/Project`)
+
+## Session 16 — CIFAR-10 CNN and Airflow
+
+### Part 1 — `sessions/session16/Session16.py`
+
+Colab-style cells. Loads **CIFAR-10** (`keras.datasets.cifar10`), casts to float and divides by 255, `to_categorical` on labels. Starts a `Sequential` CNN: Conv 32, Conv 64, MaxPool, Conv 128, MaxPool, Conv 128, Flatten. The class file stops there (no compile or fit). Imports also name MNIST, Fashion-MNIST, `MaxNorm`, `Dropout`, `BatchNormalization`, and a confusion matrix.
+
+Class note (`Note.txt`): captcha test, ImageNet, Colab, CIFAR link, CNN with TensorFlow, Streamlit app named.
+
+### Part 2 — `sessions/session16/part2/`
+
+- **`untitled12.py`** — fuller CIFAR-10 notebook: same normalize / one-hot, then Conv blocks with Dropout 0.2 and BatchNormalization, Dense 32, softmax over `y_train.shape[1]` classes, compile, `fit` 30 epochs with validation, plot history, `save` / `load_model`, `predict`, `argmax`, label list airplane … truck.
+- **`get_cities.py`** — Airflow DAG `Get_City_List`, every 5 minutes. `BashOperator` curls `https://api.divar.ir/v1/places/cities` and writes a CSV with `jq`. Dummy operator after it.
+- **`get_citites_python.py`** — DAG `Get_Cities_Python`, every 10 minutes. `requests` + `json_normalize` on the same cities API, rename columns, write `divar_cities.csv`. Then a dummy task.
+- **`merge_files.py`** — DAG `Merge_Files`, every 15 minutes: bash `combine_txt_files.sh`, then Python reads tab-separated `combined.txt` and writes a CSV with header `From,Currency,DateTime,To`, then a completion task. Sample currency rows are in `sessions/session16/files/` (`Currency_CAD.txt`, `Currency_EUR.txt`, `Currency_USD.txt`). DAG paths stay the class machine paths (`/home/vahid/...`).
+
+Part 2 video was not copied. Airflow and TensorFlow are not added to the workshop environment.
+
+Source: `sessions/session16/` (Videos `Session16/Session16/Part1/Session16.py` and `Part2`)
+
+## Session 17 — SMS spam, bag-of-words, Naive Bayes
+
+### `sessions/session17/Spam_Detector.py`
+
+- **CRISP** through Deployment (`joblib`, pickle).
+- **Read** — Session 9 `SMSSpamCollection`, tab-separated, no header, columns `Label` and `Message`.
+- **Explore** (mostly commented) — message length vs ham/spam, `value_counts`, `nlargest`, `query`.
+- **`text_process`** — lowercase, drop punctuation, drop English NLTK stopwords. Needs `nltk` data (`stopwords`); download lines are commented.
+- **Bag of words** — `CountVectorizer(analyzer=text_process)` fit/transform on `Message`.
+- **TF-IDF** — `TfidfTransformer` on that matrix.
+- **Model** — `MultinomialNB().fit` on the TF-IDF matrix and `Label`. A `Pipeline` (vectorizer → TF-IDF → NB) and singleton predict samples are written and commented (`SampleText.txt` holds the three example strings).
+- **Save** — `joblib.dump` to `model/spam_detector.joblib` and pickle to `model/spam_detector.pkl` (created when the script runs).
+
+`Code_01.txt` is the earlier slice: imports plus length column, printed head. `Note.txt` names TSV, structured / semi-structured / unstructured text, supervised vs unsupervised.
+
+`nltk` is not in the workshop environment yet.
+
+Source: `sessions/session17/` (Videos `Session17/s17`)
+
 ## Named in notes, not in a lesson file yet
 
-From the Session 9–13 notes. These were named in class and are not practiced as code yet.
+From the Session 9–17 notes. These were named in class and are not practiced as code yet.
 
-- **More models** — logistic regression, SVM, KNN, naive Bayes; clustering (K-Means)
-- **Modeling stacks** — TensorFlow, PyTorch (`torchvision`, `torchtext`, `torchaudio`); NN, CNN, RNN, GNN
-- **Collection / storage** — scrape Divar; Digikala API; MongoDB (named in Session 11, not coded)
+- **More models** — logistic regression, SVM, KNN; clustering (K-Means). Naive Bayes is now in Session 17 (Multinomial NB on SMS).
+- **Modeling stacks** — PyTorch (`torchvision`, `torchtext`, `torchaudio`); RNN, GNN. CNN is in Sessions 15–16 (Keras). TensorFlow is the Keras backend in those scripts, not installed in the workshop env.
+- **Collection / storage** — Digikala API; MongoDB (named in Session 11, not coded). Divar cities API is an Airflow task in Session 16.
 - **Speech homework** — microphone speech-to-text (Session 8 TODO called out again in Session 11)
-- **OCR / captcha classifier** — next step after Session 13 `LabelBinarizer`
+- **Captcha OCR** — Session 15 trains a 9-class CNN and finds contours on one image. The contour boxes are not yet fed to the model, and `train_test_split` is still commented out.
+- **Session 16 leftovers** — `Session16.py` stops at `Flatten` (the full fit is `part2/untitled12.py`). Streamlit image app named in the note, not coded. Airflow bash script `combine_txt_files.sh` is referenced, not in the folder.
 - **Later stack** — LLM via Ollama, agents, RAG, vector databases, Docker, deployment
 
 ## Where the code lives
@@ -400,6 +472,9 @@ From the Session 9–13 notes. These were named in class and are not practiced a
 | 11 | Repo `sessions/session11/` notes only (no `.py`) |
 | 12 | Repo `sessions/session12/` |
 | 13 | Repo `sessions/session13/` |
+| 15 | Repo `sessions/session15/` (captcha images stay in `sessions/session13/kaptcha/`) |
+| 16 | Repo `sessions/session16/` |
+| 17 | Repo `sessions/session17/` (SMS file stays in `sessions/session9/datasets/SMSSpamCollection`) |
 
 Classmate `Exercise` folders were not included.
 
@@ -408,7 +483,7 @@ Classmate `Exercise` folders were not included.
 Copy this block to the bottom of the topic list, fill it from the new `#region`s, then add one branch to the Mermaid diagram.
 
 ```markdown
-## Session 14 — <short title>
+## Session 18 — <short title>
 
 ### Part 1 — `<file.py>`
 

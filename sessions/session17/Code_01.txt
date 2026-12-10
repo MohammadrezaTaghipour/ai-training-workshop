@@ -1,0 +1,53 @@
+# CRISP
+
+# Business Understanding
+# Data Understanding
+
+#region Import Libraries
+
+# NLTK => Natural Language ToolKit
+# NLP
+
+import pandas as pd
+from sklearn.feature_extraction.text import TfidfVectorizer, CountVectorizer
+from nltk.corpus import stopwords
+import nltk
+
+#endregion
+
+# C:\Users\User\AppData\Roaming\nltk_data
+
+# nltk.download('stopwords')
+# nltk.download('punkt')
+# nltk.download('wordnet')
+
+# nltk.download('all')
+
+# df = pd.read_csv('files/SMSSpamCollection', delimiter='\t')
+# Repo copy reads sessions/session9/datasets/SMSSpamCollection (tab, no header).
+df = pd.read_csv('files/SMSSpamCollection',
+                                sep='\t',
+                                # header=None
+                                names=['Label', 'Message']
+                 )
+
+# delimiter, separator = ','
+# print(df)
+
+# Feature Extraction: Unstructured
+# CNN
+
+# دارد؟ آیا تعداد کاراکترها رابطه مستقیمی با ham یا Spam
+
+# print(df.columns)
+# df.add("lenOfMessage") # Alvandi
+# print(df.columns)
+
+# df["Vahid"] = "Vahid Ghorbani"
+# print(df.head(10).to_string())
+
+# df["LenOfMessage"] = len(df["Message"])
+
+df["LenOfMessage"] = df["Message"].apply(len)
+print(df.head(10).to_string())
+

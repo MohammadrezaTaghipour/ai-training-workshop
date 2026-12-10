@@ -1,0 +1,11 @@
+SMSSPAMCollection 
+
+TSV => Tab Separated Values 
+Data => 
+		Structured 
+		Semi Structed 
+		Non Structured => Image, Video, Voice, Text (Free Text) 
+Algorithm: 
+		Supervised => Label 
+		Unsupervised => 
+	
