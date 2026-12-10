@@ -5,57 +5,39 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pandas as pd
 from joblib import dump, load
 from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_absolute_error, mean_squared_error
-from sklearn.model_selection import train_test_split
 
 from core.cars.paths import ARTIFACTS_JOBLIB, ensure_dirs
 from core.cars.prepare import FEATURE_COLUMNS, PrepareError, clean_for_training
 
 
 def train_price_model(frame: pd.DataFrame) -> dict[str, Any]:
-    """Fit LinearRegression and return model, metrics, and encoders."""
+    """Fit LinearRegression on the full cleaned dataset."""
     clean, meta = clean_for_training(frame)
     feature_columns = meta["feature_columns"]
     X = clean[feature_columns]
     y = clean["price"]
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42
-    )
-
-    probe = LinearRegression()
-    probe.fit(X_train.values, y_train)
-    y_pred = probe.predict(X_test.values)
-
-    mae = float(mean_absolute_error(y_test, y_pred))
-    mse = float(mean_squared_error(y_test, y_pred))
-    rmse = float(np.sqrt(mse))
-
-    final_model = LinearRegression()
-    final_model.fit(X.values, y)
+    model = LinearRegression()
+    model.fit(X.values, y)
 
     coef = pd.DataFrame(
-        final_model.coef_, index=feature_columns, columns=["coefficient"]
+        model.coef_, index=feature_columns, columns=["coefficient"]
     )
 
     return {
-        "model": final_model,
+        "model": model,
         "encoders": meta["encoders"],
         "feature_columns": feature_columns,
         "clean_frame": clean,
         "metrics": {
             "n_raw": meta["n_raw"],
             "n_clean": meta["n_clean"],
-            "n_train": int(len(X_train)),
-            "n_test": int(len(X_test)),
-            "mae": mae,
-            "mse": mse,
-            "rmse": rmse,
+            "n_train": int(len(X)),
             "price_mean": float(y.mean()),
+            "intercept": float(model.intercept_),
         },
         "coefficients": coef,
         "choices": {
