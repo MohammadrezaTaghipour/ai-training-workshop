@@ -87,9 +87,9 @@ def _crawl_tab() -> None:
     max_listings = st.number_input(
         "Max listings",
         min_value=10,
-        max_value=200,
+        max_value=5000,
         value=MAX_LISTINGS,
-        step=10,
+        step=50,
     )
 
     if st.button("Crawl & save CSV", type="primary"):
@@ -188,23 +188,41 @@ def _train_tab() -> None:
         metrics = artifacts.get("metrics")
 
     if metrics:
-        st.markdown("#### Evaluation (20% test split)")
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("MAE", _format_toman(metrics["mae"]))
-        c2.metric("RMSE", _format_toman(metrics["rmse"]))
+        st.markdown("#### Training summary")
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Trained on", f"{metrics.get('n_train', metrics['n_clean'])} rows")
+        c2.metric("Clean rows", f"{metrics['n_clean']} / {metrics['n_raw']}")
         c3.metric("Mean price", _format_toman(metrics["price_mean"]))
-        c4.metric("Clean rows", f"{metrics['n_clean']} / {metrics['n_raw']}")
-        st.caption(
-            f"Train size {metrics['n_train']}, test size {metrics['n_test']}. "
-            f"MSE={metrics['mse']:,.0f}"
-        )
+        if "intercept" in metrics:
+            st.caption(f"Model intercept: {metrics['intercept']:,.0f}")
 
+    coef = None
     if result is not None:
+        coef = result["coefficients"]
+    elif artifacts is not None and "model" in artifacts:
+        feature_columns = artifacts.get("feature_columns") or []
+        if feature_columns:
+            coef = pd.DataFrame(
+                artifacts["model"].coef_,
+                index=feature_columns,
+                columns=["coefficient"],
+            )
+    if coef is not None:
         st.markdown("#### Coefficients")
-        st.dataframe(result["coefficients"], width="stretch")
-        st.markdown("#### Clean dataset preview")
-        cols = [c for c in _PREVIEW_COLS if c in result["clean_frame"].columns]
-        st.dataframe(result["clean_frame"][cols].head(20), width="stretch")
+        st.dataframe(coef, width="stretch")
+
+    clean_frame = None
+    if result is not None:
+        clean_frame = result["clean_frame"]
+    elif CLEAN_CSV.exists():
+        clean_frame = pd.read_csv(CLEAN_CSV)
+
+    if clean_frame is not None and len(clean_frame) > 0:
+        st.markdown(f"#### Clean dataset ({len(clean_frame)} rows)")
+        cols = [c for c in _PREVIEW_COLS if c in clean_frame.columns]
+        st.dataframe(clean_frame[cols] if cols else clean_frame, width="stretch")
+    elif artifacts is not None:
+        st.info("No clean CSV on disk yet. Click Train model to rebuild it.")
 
 
 def _predict_tab() -> None:
