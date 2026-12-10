@@ -1,0 +1,8 @@
+Captcha: Test 
+ImageNet => Image Classification 
+Colab.Google.com 
+ https://cave.cs.toronto.edu/kriz/cifar.html
+
+Image Classification: 
+CNN => TensorFlow 
+APP => Streamlit 

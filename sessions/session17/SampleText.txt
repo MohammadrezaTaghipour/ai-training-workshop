@@ -1,0 +1,3 @@
+sample1_text = "CONGRATULATIONS! You won a free iPhone. Click here to claim your prize now!"
+sample2_text = "Hey, are we still meeting for dinner at 8pm?"
+sample3_text = "URGENT: Your bank account has been suspended. Verify your details immediately at http://fakebank.com"
